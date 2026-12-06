@@ -40,6 +40,7 @@ h1{font:700 30px/1 var(--f1);margin:0}
 .tick{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--long);color:#fff;text-align:center;line-height:22px;font-size:14px;margin-right:8px;vertical-align:1px}
 .pva{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
 .pva span{display:block;font-size:12px;color:var(--mute)}.pva b{font:500 15px var(--f2)}
+.lapbox{font-size:11px;white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;margin-top:8px;max-height:260px;overflow:auto}
 .coach{font-size:14px;margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:var(--bg)}
 .top{display:flex;justify-content:space-between;align-items:baseline}
 .top b{font:700 20px var(--f1)}
@@ -292,6 +293,10 @@ function card(s,date,w){
   else if(s.type!=="race")a.appendChild(sel);
   sel.onchange=function(){if(!sel.value)return;if(sel.value===s.date)delete S.moves[s.id];else S.moves[s.id]=sel.value;save();render()};
   c.appendChild(a);
+  if(act&&s.type==="quality"&&S.token){var lb=el("button","","Check laps"),lp=el("pre","lapbox");lp.hidden=true;
+    lb.onclick=function(){lp.hidden=false;lp.textContent="Loading…";
+      fetch(WORKER+"/api/detail?id="+act.id,{headers:{"X-App-Token":S.token}}).then(function(r){return r.text()}).then(function(t){lp.textContent=t.slice(0,3500)}).catch(function(e){lp.textContent="Failed: "+e.message})};
+    a.appendChild(lb);c.appendChild(lp)}
   warnings(s,date).forEach(function(t){c.appendChild(el("div","warn","⚠ "+t))});
   return c;
 }
