@@ -35,7 +35,7 @@ h1{font:700 30px/1 var(--f1);margin:0}
 .gym.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rest{color:var(--mute);font-size:14px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px}
 .s{background:var(--card);border-radius:12px;border-left:8px solid var(--easy);padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);border-left-width:8px}
-.s.quality{border-left-color:var(--qual)}.s.long{border-left-color:var(--long)}.s.race{border-left-color:var(--race)}
+.s.speed,.s.fast{border-left-color:#8e6bd8}.s.quality{border-left-color:var(--qual)}.s.long{border-left-color:var(--long)}.s.race{border-left-color:var(--race)}
 .s.done{background:var(--donebg);border-color:var(--long)}
 .tick{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--long);color:#fff;text-align:center;line-height:22px;font-size:14px;margin-right:8px;vertical-align:1px}
 .pva{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
@@ -63,7 +63,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--qual);outline-
 .cal .c.out{opacity:.35}.cal .c.td{outline:2px solid var(--qual)}
 .c .n{color:var(--mute)}
 .pill{display:block;border-radius:4px;color:#fff;padding:0 3px;margin-top:2px;font-weight:500;white-space:nowrap;background:var(--easy)}
-.pill.quality{background:var(--qual)}.pill.long{background:var(--long)}.pill.race{background:var(--race)}.pill.gymp{background:var(--mute)}.pill.actual{background:transparent;color:var(--ink);border:1px solid var(--long)}
+.pill.speed,.pill.fast{background:#8e6bd8}.pill.quality{background:var(--qual)}.pill.long{background:var(--long)}.pill.race{background:var(--race)}.pill.gymp{background:var(--mute)}.pill.actual{background:transparent;color:var(--ink);border:1px solid var(--long)}
 .tbl{width:100%;border-collapse:collapse;margin:8px 0}
 .tbl th,.tbl td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
 .tbl small{display:block;color:var(--mute);font-size:12px}
@@ -131,6 +131,17 @@ var W=[
 [14,"Peak",43,20,"Race pace","2 × 5 km at half-marathon pace, 2 min jog","5:13",Q_TMP],
 [15,"Taper",32,14,"Intervals","3 × 1000 m, 400 m jog between","5:05",Q_INT]
 ];
+function tueSess(n,mon,km,ep){
+  km=Math.max(4,km);
+  if(n<5)return{id:"w"+n+"a",type:"easy",title:"Easy run",km:km,pace:ep,hr:EASY_HR,det:"Relaxed. You can talk in full sentences.",date:add(mon,1)};
+  if(n===5)return{id:"w"+n+"a",type:"speed",title:"Fast short run",km:km,pace:ep+" · strides 4:45–5:00",hr:EASY_HR,det:"Easy jog, then 6 × 20 s fast but relaxed strides (about 4:45–5:00 per km), walking recovery in between. Gentle re-entry week.",date:add(mon,1)};
+  var light=[8,12,22,29,33,37,15,41,42].indexOf(n)>=0;
+  var fk=light?2:n<9?3:n<13?4:n<17?5:n<23?3:4;
+  if(n>=19&&n<=21)fk=light?2:3;
+  var pc=n<9?"5:35–5:40":n<13?"5:30–5:35":n<17?"5:25–5:30":"5:30–5:35";
+  var tot=Math.max(km,fk+3);
+  var hm=n<17?" This is slightly slower than your half-marathon race pace (5:13).":" This is a little faster than marathon pace (5:39).";
+  return{id:"w"+n+"a",type:"fast",title:"Fast short run",km:tot,pace:pc+" for "+fk+" km",hr:"150–166 bpm",det:"Include about 1.5 km easy warm-up and 1 km cool-down. Run "+fk+" km at "+pc+": comfortably hard, you can say a few words but not hold a conversation."+hm,date:add(mon,1)}}
 function buildPlan(){
   var out=[];
   out.push({n:0,phase:"Start",label:"Start week",mon:add(PLAN_START,-5),sessions:[
@@ -139,7 +150,7 @@ function buildPlan(){
   W.forEach(function(w){
     var mon=add(FIRST_MONDAY,7*(w[0]-1)),km=w[2],lg=w[3],q=Math.round(km*0.3),easy=km-lg-q,tue=Math.round(easy*0.6),sat=easy-tue,n=w[0];
     out.push({n:n,phase:w[1],label:"Week "+n,mon:mon,sessions:[
-      {id:"w"+n+"a",type:"easy",title:"Easy run",km:tue,pace:easyPace(n),hr:EASY_HR,det:"Relaxed. You can talk in full sentences.",date:add(mon,1)},
+      tueSess(n,mon,tue,easyPace(n)),
       {id:"w"+n+"b",type:"quality",title:w[4],km:q,pace:w[6],hr:w[7],det:w[5]+". Include about 2 km easy warm-up and 2 km cool-down.",date:add(mon,3)},
       {id:"w"+n+"c",type:"easy",title:"Easy run",km:sat,pace:easyPace(n),hr:EASY_HR,det:"Short and easy to loosen the legs for Sunday.",date:add(mon,5)},
       {id:"w"+n+"d",type:"long",title:"Long run",km:lg,pace:easyPace(n),hr:EASY_HR,det:"Slow and steady. Practice drinking if over 14 km.",date:add(mon,6)}]});
@@ -191,7 +202,7 @@ function buildPlan(){
     var ld=w[8]||"Slow and steady. Practice drinking if over 14 km.";
     var lp=w[8]?("6:00–6:25"+(/marathon pace/.test(ld)?", then 5:39":"")):ep;
     out.push({n:n,phase:w[1],label:"Week "+n,mon:mon,sessions:[
-      {id:"w"+n+"a",type:"easy",title:"Easy run",km:tue,pace:ep,hr:EASY_HR,det:"Relaxed. You can talk in full sentences.",date:add(mon,1)},
+      tueSess(n,mon,tue,ep),
       {id:"w"+n+"b",type:"quality",title:w[4],km:q,pace:w[6],hr:w[7],det:w[5]+". Include about 2 km easy warm-up and 2 km cool-down.",date:add(mon,3)},
       {id:"w"+n+"c",type:"easy",title:"Easy run",km:sat,pace:ep,hr:EASY_HR,det:"Short and easy to loosen the legs for Sunday.",date:add(mon,5)},
       {id:"w"+n+"d",type:"long",title:"Long run",km:lg,pace:lp,hr:EASY_HR,det:ld,date:add(mon,6)}]});
@@ -207,11 +218,11 @@ function buildPlan(){
 var PLAN=buildPlan();
 
 // ---------- State ----------
-var S={moves:{},done:{},gym:{},rpe:{},runs:null,acts:[],token:"",skip:{},last:0,over:{},split:{},raw:null};
+var S={moves:{},done:{},gym:{},rpe:{},runs:null,acts:[],token:"",skip:{},last:0,over:{},split:{},raw:null,det:{}};
 try{var raw=localStorage.getItem("runplan1");if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
 function save(){try{localStorage.setItem("runplan1",JSON.stringify(S))}catch(e){}}
 function dateOf(s){return S.moves[s.id]||s.date}
-function hard(t){return t==="quality"||t==="long"||t==="race"}
+function hard(t){return t==="quality"||t==="fast"||t==="long"||t==="race"}
 
 // ---------- Helpers ----------
 var cur=0;
@@ -229,7 +240,7 @@ function warnings(s,date){
 }
 function dayItems(date){
   var rs=runsOn(date);if(rs.length<2||S.split[date])return rs;
-  var rank={easy:0,quality:1,long:2,race:3},top=rs[0];rs.forEach(function(x){if(rank[x.type]>rank[top.type])top=x});
+  var rank={easy:0,speed:0.5,fast:0.8,quality:1,long:2,race:3},top=rs[0];rs.forEach(function(x){if(rank[x.type]>rank[top.type])top=x});
   return[{id:rs[0].id,ids:rs.map(function(x){return x.id}),merged:true,hardCount:rs.filter(function(x){return hard(x.type)}).length,type:top.type,
     title:rs.map(function(x){return x.title}).join(" + "),km:rs.reduce(function(a,x){return a+x.km},0),pace:top.pace,hr:top.hr,
     det:"Combined: "+rs.map(function(x){return x.title+" "+x.km+" km at "+x.pace}).join(" · "),date:date}]}
@@ -293,17 +304,14 @@ function card(s,date,w){
   else if(s.type!=="race")a.appendChild(sel);
   sel.onchange=function(){if(!sel.value)return;if(sel.value===s.date)delete S.moves[s.id];else S.moves[s.id]=sel.value;save();render()};
   c.appendChild(a);
-  if(act&&s.type==="quality"&&S.token){var lb=el("button","","Check laps"),lp=el("pre","lapbox");lp.hidden=true;
-    lb.onclick=function(){lp.hidden=false;lp.textContent="Loading…";
-      fetch(WORKER+"/api/detail?id="+act.id,{headers:{"X-App-Token":S.token}}).then(function(r){return r.text()}).then(function(t){lp.textContent=t.slice(0,3500)}).catch(function(e){lp.textContent="Failed: "+e.message})};
-    a.appendChild(lb);c.appendChild(lp)}
+  if(act&&!act.merged&&s.type==="quality"&&S.token){var ib=el("div","coach","");c.appendChild(ib);intervalCheck(s,act,ib)}
   warnings(s,date).forEach(function(t){c.appendChild(el("div","warn","⚠ "+t))});
   return c;
 }
 document.getElementById("prev").onclick=function(){if(cur>0){cur--;render()}};
 document.getElementById("next").onclick=function(){if(cur<PLAN.length-1){cur++;render()}};
 document.getElementById("today").onclick=function(){cur=weekIndexFor(F(new Date()));render()};
-var LF={f:1,dev:0,n:0},EXP={easy:4,long:5,quality:7};
+var LF={f:1,dev:0,n:0},EXP={easy:4,speed:5,fast:6,long:5,quality:7};
 function loadFactor(){var r=[];allSessions().forEach(function(x){var a=actFor(x);if(a&&S.rpe[a.id]&&x.type!=="race")r.push({d:dateOf(x),t:x.type,v:S.rpe[a.id]})});
   r.sort(function(a,b){return a.d<b.d?1:-1});r=r.slice(0,4);
   if(r.length<2)return{f:1,dev:0,n:r.length};
@@ -331,7 +339,7 @@ function renderMonth(){
     if(hasGym(date))c.appendChild(el("span","pill gymp",loadLabel(date)||"Gym"));
     c.onclick=function(){if(date<PLAN_START)return;cur=weekIndexFor(date);showTab("week")};g.appendChild(c)})()}
   box.appendChild(g);
-  box.appendChild(el("p","foot","Blue easy, orange quality, green long run, red race. A check mark means done. Outlined runs are other synced runs outside the plan, including months before it started. Tap a day inside the plan to open its week."))}
+  box.appendChild(el("p","foot","Blue easy, purple fast short run, orange quality, green long run, red race. A check mark means done. Outlined runs are other synced runs outside the plan, including months before it started. Tap a day inside the plan to open its week."))}
 function parseT(t){var p=t.trim().split(":").map(Number);if(p.length<2||p.length>3||p.some(isNaN))return null;return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}
 function pad(n){return String(n).padStart(2,"0")}
 function fmt(sec){sec=Math.round(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return(h?h+":"+pad(m):m)+":"+pad(sec%60)}
@@ -381,7 +389,7 @@ function sync(days){
   $("syncst").textContent="Syncing…";
   fetch(WORKER+"/api/runs?days="+days,{headers:{"X-App-Token":tok}}).then(function(r){
     if(r.status===401){S.token="";save();throw new Error("Wrong access code")}
-    return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j})}).then(function(j){
+    return r.json().then(function(j){if(!r.ok)throw new Error((j.error||("Error "+r.status))+(j.status?" (Garmin status "+j.status+")":""));return j})}).then(function(j){
     if(!S.raw)S.raw=S.acts.slice();var by={};S.raw.forEach(function(a){by[a.id]=a});(j.runs||[]).forEach(function(a){by[a.id]=a});
     S.raw=Object.keys(by).map(function(k){return by[k]});rebuildActs();S.token=tok;S.last=Date.now();save();
     $("syncst").textContent=S.acts.length+" activities · synced "+new Date(S.last).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
@@ -397,7 +405,7 @@ function coachNote(s,a){
   if(r>=0.9&&r<=1.15)good.push("You covered the planned distance.");
   else if(r<0.9)imp.push("You stopped short of the planned "+pk+" km. Finish the full distance next time if the legs allow.");
   else imp.push("You ran "+(a.km-pk).toFixed(1)+" km more than planned. Stay with the plan so the quality days stay fresh.");
-  if(s.type==="quality"){
+  if(s.type==="quality"||s.type==="fast"){
     if(rp>=9)imp.push("Rated "+rp+"/10, so keep the next day easy.");
     else if(rp&&rp<=5)good.push("It felt controlled at "+rp+"/10, so there is room to push the paces later.");
     else good.push("Judge this session by how the reps felt, since the average pace includes warm-up and recovery.");
@@ -431,6 +439,27 @@ $("csum").onclick=function(){var t=coachSummary();
   else prompt("Copy this text:",t)};
 $("cover").onclick=function(){var t=prompt("Paste the plan update from your coach");if(!t)return;
   try{var o=JSON.parse(t);S.over=Object.assign(S.over||{},o);save();applyOver();render();alert("Plan updated.")}catch(e){alert("That text is not valid. Paste it exactly as sent.")}};
+var DETBUSY={};
+function mmss(sp){sp=Math.round(sp);return Math.floor(sp/60)+":"+pad(sp%60)}
+function ivText(s,d){
+  var ac=d.INTERVAL_ACTIVE;
+  if(!ac||!ac.n)return "<b>Interval check:</b> no interval laps were recorded for this run. Use a programmed workout or press the lap button at the start and end of each rep.";
+  var pace=ac.s/(ac.m/1000),L=[],pm=(s.det||"").match(/(\d+)\s*×/),np=pm?+pm[1]:null,pr=secs(s.pace),v="";
+  L.push("Reps recorded: "+ac.n+(np?" of "+np+" planned":"")+(ac.max?", longest "+ac.max+" m":"")+".");
+  if(pr){v=pace<pr[0]-2?", faster than the target ("+s.pace+")":pace>pr[1]+2?", "+Math.round(pace-pr[1])+"–"+Math.round(pace-pr[0])+" s/km slower than the target ("+s.pace+")":", on target ("+s.pace+")"}
+  L.push("Average rep pace "+mmss(pace)+" min/km"+v+".");
+  if(ac.hr)L.push("Heart rate in the reps: "+Math.round(ac.hr)+" bpm average, "+Math.round(ac.mx)+" max.");
+  var rc=d.INTERVAL_RECOVERY;if(rc&&rc.n)L.push("Recovery jogs averaged "+mmss(rc.s/(rc.m/1000))+" min/km.");
+  L.push("This is the average of all reps, not each single rep.");
+  return "<b>Interval check:</b><br>"+L.join("<br>")}
+function intervalCheck(s,a,box){
+  var d=S.det[a.id];
+  if(d){box.innerHTML=ivText(s,d);return}
+  box.textContent="Checking intervals…";
+  if(DETBUSY[a.id])return;DETBUSY[a.id]=true;
+  fetch(WORKER+"/api/detail?id="+a.id,{headers:{"X-App-Token":S.token}}).then(function(r){return r.json()}).then(function(j){
+    var o={};(j.splitSummaries||[]).forEach(function(x){o[x.splitType]={n:x.noOfSplits,m:x.distance,s:x.duration,hr:x.averageHR,mx:x.maxHR,max:x.maxDistance}});
+    S.det[a.id]=o;save();DETBUSY[a.id]=false;render()}).catch(function(){DETBUSY[a.id]=false;box.textContent="Interval check not available right now."})}
 function rebuildActs(){
   if(!S.raw)S.raw=S.acts.slice();
   var out=[],bd={};
